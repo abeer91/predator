@@ -1,0 +1,1258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Occupancy Rates</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --surface: #ffffff;
+      --ink: #132238;
+      --muted: #627083;
+      --line: #dbe3ec;
+      --soft-line: #edf1f6;
+      --guest: #009e73;
+      --guest-soft: #d9f3ea;
+      --owner: #0072b2;
+      --owner-soft: #dbeaf6;
+      --vacant: #e9edf2;
+      --vacant-strong: #cfd7df;
+      --overlap: #d55e00;
+      --rate-high: #177245;
+      --rate-mid: #a86400;
+      --rate-low: #5d6978;
+      --shadow: 0 1px 2px rgba(19, 34, 56, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    main {
+      width: min(1440px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: end;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 720;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      font-size: 13px;
+      font-weight: 740;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .subhead {
+      margin-top: 8px;
+      color: var(--muted);
+      max-width: 900px;
+    }
+
+    .headline-rate {
+      min-width: 176px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      text-align: right;
+    }
+
+    .headline-rate .value {
+      display: block;
+      font-size: 36px;
+      line-height: 1;
+      font-weight: 780;
+      color: var(--guest);
+    }
+
+    .headline-rate .label {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      min-height: 104px;
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 26px;
+      line-height: 1.05;
+      font-weight: 780;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric.guest {
+      border-top: 4px solid var(--guest);
+    }
+
+    .metric.owner {
+      border-top: 4px solid var(--owner);
+    }
+
+    .metric.vacant {
+      border-top: 4px solid var(--vacant-strong);
+    }
+
+    .metric.neutral {
+      border-top: 4px solid #7b61ff;
+    }
+
+    section {
+      margin-top: 30px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-note {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(19, 34, 56, 0.14);
+      flex: 0 0 auto;
+    }
+
+    .swatch.guest {
+      background: var(--guest);
+    }
+
+    .swatch.owner {
+      background: var(--owner);
+    }
+
+    .swatch.vacant {
+      background: var(--vacant);
+    }
+
+    .swatch.overlap {
+      background: var(--overlap);
+    }
+
+    .timeline-wrap {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .timeline {
+      display: block;
+      width: 100%;
+      height: 116px;
+    }
+
+    .timeline text {
+      fill: var(--muted);
+      font-size: 12px;
+    }
+
+    .timeline .tick {
+      stroke: var(--soft-line);
+      stroke-width: 1;
+    }
+
+    .timeline .axis {
+      stroke: var(--line);
+      stroke-width: 1;
+    }
+
+    .timeline .booking {
+      vector-effect: non-scaling-stroke;
+      stroke: rgba(19, 34, 56, 0.14);
+      stroke-width: 1;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      min-width: 920px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--soft-line);
+      text-align: right;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 730;
+      text-transform: uppercase;
+      background: #fbfcfe;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: inherit;
+      z-index: 1;
+    }
+
+    tbody tr {
+      background: var(--surface);
+    }
+
+    tbody tr:hover {
+      background: #f8fbff;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .month-label {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .rate-cell {
+      width: 100%;
+      min-width: 280px;
+    }
+
+    .rate-stack {
+      display: grid;
+      grid-template-columns: minmax(170px, 1fr) 58px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .bar {
+      display: flex;
+      height: 16px;
+      overflow: hidden;
+      background: var(--vacant);
+      border: 1px solid rgba(19, 34, 56, 0.12);
+      border-radius: 999px;
+    }
+
+    .bar-part {
+      display: block;
+      flex: 0 0 auto;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .bar-part.guest {
+      background: var(--guest);
+    }
+
+    .bar-part.owner {
+      background: var(--owner);
+    }
+
+    .bar-part.overlap {
+      background: var(--overlap);
+    }
+
+    .bar-part.vacant {
+      background: var(--vacant);
+    }
+
+    .rate-pill {
+      display: inline-flex;
+      justify-content: flex-end;
+      min-width: 56px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 730;
+    }
+
+    .rate-pill.high {
+      color: var(--rate-high);
+    }
+
+    .rate-pill.mid {
+      color: var(--rate-mid);
+    }
+
+    .rate-pill.low {
+      color: var(--rate-low);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+      gap: 12px;
+    }
+
+    .month-card {
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .month-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .month-card-title {
+      font-weight: 740;
+    }
+
+    .month-card-rate {
+      font-size: 12px;
+      font-weight: 760;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weekday-row,
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .weekday-row {
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .day {
+      aspect-ratio: 1 / 1;
+      min-height: 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 5px;
+      border: 1px solid rgba(19, 34, 56, 0.12);
+      color: rgba(19, 34, 56, 0.72);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      cursor: default;
+    }
+
+    .day.placeholder {
+      visibility: hidden;
+    }
+
+    .day.guest,
+    .day.owner,
+    .day.overlap {
+      color: #ffffff;
+      font-weight: 740;
+    }
+
+    .day.guest {
+      background: var(--guest);
+    }
+
+    .day.owner {
+      background: var(--owner);
+    }
+
+    .day.vacant {
+      background: var(--vacant);
+    }
+
+    .day.overlap {
+      background: var(--overlap);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .detail {
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .detail strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 18px;
+    }
+
+    .detail span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status-line strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 980px) {
+      header {
+        grid-template-columns: 1fr;
+      }
+
+      .headline-rate {
+        text-align: left;
+        width: 100%;
+      }
+
+      .summary-grid,
+      .detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      main {
+        width: min(100vw - 20px, 1440px);
+        padding-top: 18px;
+      }
+
+      .summary-grid,
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-head {
+        display: block;
+      }
+
+      .section-note {
+        margin-top: 4px;
+        text-align: left;
+      }
+
+      .calendar-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Occupancy Rates</h1>
+        <p class="subhead" id="rangeSummary">Loading occupancy data...</p>
+        <div class="legend" aria-label="Legend">
+          <span class="legend-item"><span class="swatch guest"></span>Guest</span>
+          <span class="legend-item"><span class="swatch owner"></span>Owner</span>
+          <span class="legend-item"><span class="swatch vacant"></span>Vacant</span>
+          <span class="legend-item"><span class="swatch overlap"></span>Overlap</span>
+        </div>
+      </div>
+      <div class="headline-rate">
+        <span class="value" id="headlineRate">--</span>
+        <span class="label">calendar-month occupancy</span>
+      </div>
+    </header>
+
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <section>
+      <div class="section-head">
+        <h2>Booking Timeline</h2>
+        <p class="section-note">Continuous range across the calendar months touched by the source data.</p>
+      </div>
+      <div class="timeline-wrap">
+        <svg class="timeline" id="timeline" viewBox="0 0 1200 116" role="img" aria-label="Booking timeline"></svg>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Monthly Rates</h2>
+        <p class="section-note">Bars split occupied nights into guest and owner stays.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="rate-cell">Occupancy</th>
+              <th>Occupied</th>
+              <th>Guest</th>
+              <th>Owner</th>
+              <th>Vacant</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Daily Calendar</h2>
+        <p class="section-note">Each square is one rentable night, keyed by the date the night begins.</p>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Highlights</h2>
+        <p class="section-note">Derived from the same checked date map as the charts.</p>
+      </div>
+      <div class="detail-grid" id="detailGrid"></div>
+      <div class="status-line" id="statusLine"></div>
+    </section>
+  </main>
+
+  <script id="embedded-csv" type="text/plain">12/5/2025,12/7/2025,guest
+12/7/2025,12/8/2025,guest
+12/8/2025,12/11/2025,guest
+12/11/2025,12/14/2025,guest
+12/15/2025,12/17/2025,guest
+12/17/2025,12/23/2025,guest
+12/23/2025,12/24/2025,guest
+12/24/2025,12/29/2025,guest
+12/29/2025,12/31/2025,guest
+1/1/2026,1/4/2026,guest
+1/6/2026,1/9/2026,guest
+1/9/2026,1/13/2026,owner
+1/13/2026,1/16/2026,guest
+1/16/2026,1/18/2026,guest
+1/18/2026,1/25/2026,guest
+1/25/2026,1/31/2026,guest
+1/31/2026,2/1/2026,guest
+2/1/2026,2/6/2026,guest
+2/6/2026,2/8/2026,guest
+2/8/2026,2/15/2026,guest
+2/15/2026,2/20/2026,guest
+2/20/2026,2/24/2026,guest
+2/26/2026,3/1/2026,guest
+3/3/2026,3/5/2026,guest
+3/6/2026,3/9/2026,owner
+3/9/2026,3/12/2026,guest
+3/13/2026,3/23/2026,owner
+3/23/2026,3/28/2026,guest
+3/28/2026,4/4/2026,guest
+4/6/2026,4/8/2026,guest
+4/10/2026,4/12/2026,guest
+5/8/2026,5/11/2026,guest
+5/22/2026,6/1/2026,owner
+6/1/2026,6/4/2026,guest
+6/7/2026,6/9/2026,guest
+6/13/2026,6/17/2026,guest
+6/18/2026,6/21/2026,guest
+6/26/2026,6/29/2026,guest
+7/2/2026,7/6/2026,guest
+7/13/2026,7/24/2026,guest
+7/31/2026,8/8/2026,owner
+8/8/2026,9/6/2026,guest
+9/23/2026,9/30/2026,guest
+12/6/2024,12/10/2024,owner
+12/12/2024,12/16/2024,guest
+12/18/2024,12/22/2024,guest
+12/22/2024,12/29/2024,guest
+12/29/2024,1/3/2025,guest
+1/3/2025,1/4/2025,guest
+1/4/2025,1/6/2025,guest
+1/10/2025,1/12/2025,guest
+1/17/2025,1/20/2025,owner
+1/20/2025,1/24/2025,guest
+1/25/2025,2/1/2025,guest
+2/1/2025,2/3/2025,guest
+2/4/2025,2/7/2025,guest
+2/7/2025,2/12/2025,owner
+2/14/2025,2/16/2025,guest
+2/16/2025,2/25/2025,guest
+2/25/2025,3/1/2025,guest
+3/1/2025,3/6/2025,guest
+3/6/2025,3/10/2025,guest
+3/10/2025,3/14/2025,guest
+3/14/2025,3/24/2025,owner
+3/24/2025,3/26/2025,guest
+3/26/2025,3/30/2025,guest
+3/30/2025,4/5/2025,guest
+4/14/2025,4/16/2025,owner
+4/19/2025,4/26/2025,guest
+5/22/2025,5/29/2025,owner
+6/2/2025,6/7/2025,guest
+6/14/2025,6/21/2025,guest
+6/21/2025,6/28/2025,guest
+6/28/2025,7/5/2025,guest
+7/5/2025,7/11/2025,guest
+7/11/2025,7/14/2025,guest
+7/14/2025,7/23/2025,guest
+7/23/2025,7/25/2025,guest
+7/25/2025,8/4/2025,owner
+8/4/2025,8/12/2025,guest
+8/15/2025,8/17/2025,guest
+8/21/2025,8/23/2025,guest
+8/26/2025,9/4/2025,guest
+9/4/2025,9/8/2025,guest
+9/17/2025,9/24/2025,guest
+10/10/2025,10/20/2025,owner
+11/4/2025,11/5/2025,owner
+11/6/2025,11/8/2025,guest
+11/8/2025,11/9/2025,guest
+11/12/2025,11/14/2025,owner
+11/14/2025,11/17/2025,owner
+11/19/2025,11/22/2025,guest
+11/24/2025,11/26/2025,guest
+11/26/2025,11/28/2025,guest
+11/28/2025,11/30/2025,guest</script>
+
+  <script>
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+    const SOURCE_PATH = "data/occupancy_rates.txt";
+    const DAY_NAMES = ["S", "M", "T", "W", "T", "F", "S"];
+    const COLORS = {
+      guest: "#009e73",
+      owner: "#0072b2",
+      vacant: "#e9edf2",
+      overlap: "#d55e00"
+    };
+
+    const dateFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+    const monthFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      year: "numeric"
+    });
+    const shortMonthFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      month: "short"
+    });
+
+    async function loadCsv() {
+      const embedded = document.getElementById("embedded-csv").textContent.trim();
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        try {
+          const response = await fetch(SOURCE_PATH, { cache: "no-store" });
+          if (response.ok) {
+            return { csv: await response.text(), source: SOURCE_PATH };
+          }
+        } catch (error) {
+          return { csv: embedded, source: "embedded fallback" };
+        }
+      }
+      return { csv: embedded, source: "embedded copy" };
+    }
+
+    function parseDate(value, lineNumber) {
+      const parts = value.trim().split("/").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        throw new Error(`Invalid date on line ${lineNumber}: ${value}`);
+      }
+
+      const [month, day, year] = parts;
+      const ts = Date.UTC(year, month - 1, day);
+      const parsed = new Date(ts);
+      if (
+        parsed.getUTCFullYear() !== year ||
+        parsed.getUTCMonth() !== month - 1 ||
+        parsed.getUTCDate() !== day
+      ) {
+        throw new Error(`Out-of-range date on line ${lineNumber}: ${value}`);
+      }
+      return ts;
+    }
+
+    function parseCsv(csv) {
+      return csv.trim().split(/\r?\n/).map((line, index) => {
+        const parts = line.split(",").map((part) => part.trim());
+        const lineNumber = index + 1;
+        if (parts.length !== 3) {
+          throw new Error(`Expected 3 columns on line ${lineNumber}`);
+        }
+        const start = parseDate(parts[0], lineNumber);
+        const end = parseDate(parts[1], lineNumber);
+        const type = parts[2].toLowerCase();
+        if (!["guest", "owner"].includes(type)) {
+          throw new Error(`Unknown stay type on line ${lineNumber}: ${parts[2]}`);
+        }
+        if (end <= start) {
+          throw new Error(`End date must be after start date on line ${lineNumber}`);
+        }
+        return {
+          lineNumber,
+          start,
+          end,
+          type,
+          nights: daysBetween(start, end)
+        };
+      }).sort((a, b) => a.start - b.start || a.end - b.end || a.type.localeCompare(b.type));
+    }
+
+    function daysBetween(start, end) {
+      return Math.round((end - start) / MS_PER_DAY);
+    }
+
+    function addDays(ts, days) {
+      return ts + days * MS_PER_DAY;
+    }
+
+    function addMonths(ts, months) {
+      const date = new Date(ts);
+      return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1);
+    }
+
+    function monthStart(ts) {
+      const date = new Date(ts);
+      return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+    }
+
+    function dayKey(ts) {
+      return new Date(ts).toISOString().slice(0, 10);
+    }
+
+    function formatDate(ts) {
+      return dateFormatter.format(new Date(ts));
+    }
+
+    function formatMonth(ts) {
+      return monthFormatter.format(new Date(ts));
+    }
+
+    function formatShortMonth(ts) {
+      return shortMonthFormatter.format(new Date(ts));
+    }
+
+    function percent(value, digits = 1) {
+      return `${(value * 100).toFixed(digits)}%`;
+    }
+
+    function rateClass(rate) {
+      if (rate >= 0.75) return "high";
+      if (rate >= 0.45) return "mid";
+      return "low";
+    }
+
+    function buildModel(records) {
+      const firstCheckIn = Math.min(...records.map((record) => record.start));
+      const lastCheckout = Math.max(...records.map((record) => record.end));
+      const lastOccupiedNight = addDays(lastCheckout, -1);
+      const rangeStart = monthStart(firstCheckIn);
+      const rangeEnd = addMonths(monthStart(lastOccupiedNight), 1);
+      const dayMap = new Map();
+      const overlaps = [];
+
+      for (const record of records) {
+        for (let ts = record.start; ts < record.end; ts = addDays(ts, 1)) {
+          const key = dayKey(ts);
+          const existing = dayMap.get(key);
+          if (existing) {
+            overlaps.push({
+              date: ts,
+              first: existing,
+              second: record
+            });
+            dayMap.set(key, { type: "overlap", records: [...existing.records, record] });
+          } else {
+            dayMap.set(key, { type: record.type, records: [record] });
+          }
+        }
+      }
+
+      const totals = countRange(rangeStart, rangeEnd, dayMap);
+      const months = [];
+      for (let month = rangeStart; month < rangeEnd; month = addMonths(month, 1)) {
+        const nextMonth = addMonths(month, 1);
+        const counts = countRange(month, nextMonth, dayMap);
+        months.push({
+          start: month,
+          end: nextMonth,
+          label: formatMonth(month),
+          ...counts,
+          rate: counts.occupied / counts.total
+        });
+      }
+
+      const bookingNights = records.reduce((sum, record) => sum + record.nights, 0);
+      const bookingLengths = records.map((record) => record.nights).sort((a, b) => a - b);
+      const medianStay = median(bookingLengths);
+      const longestGap = findLongestGap(rangeStart, rangeEnd, dayMap);
+      const busiestMonths = months
+        .slice()
+        .sort((a, b) => b.rate - a.rate || b.occupied - a.occupied)
+        .filter((month) => month.rate === Math.max(...months.map((item) => item.rate)));
+      const lowestMonth = months.slice().sort((a, b) => a.rate - b.rate || a.occupied - b.occupied)[0];
+
+      return {
+        records,
+        firstCheckIn,
+        lastCheckout,
+        lastOccupiedNight,
+        rangeStart,
+        rangeEnd,
+        dayMap,
+        overlaps,
+        totals,
+        months,
+        bookingNights,
+        averageStay: bookingNights / records.length,
+        medianStay,
+        longestGap,
+        busiestMonths,
+        lowestMonth
+      };
+    }
+
+    function countRange(start, end, dayMap) {
+      const counts = {
+        total: daysBetween(start, end),
+        guest: 0,
+        owner: 0,
+        overlap: 0,
+        vacant: 0,
+        occupied: 0
+      };
+
+      for (let ts = start; ts < end; ts = addDays(ts, 1)) {
+        const status = dayMap.get(dayKey(ts))?.type || "vacant";
+        counts[status] += 1;
+      }
+      counts.occupied = counts.guest + counts.owner + counts.overlap;
+      return counts;
+    }
+
+    function median(values) {
+      const midpoint = Math.floor(values.length / 2);
+      if (values.length % 2) return values[midpoint];
+      return (values[midpoint - 1] + values[midpoint]) / 2;
+    }
+
+    function findLongestGap(start, end, dayMap) {
+      let current = null;
+      let longest = null;
+
+      for (let ts = start; ts < end; ts = addDays(ts, 1)) {
+        const isVacant = !dayMap.has(dayKey(ts));
+        if (isVacant && !current) {
+          current = { start: ts, end: addDays(ts, 1), nights: 1 };
+        } else if (isVacant) {
+          current.end = addDays(ts, 1);
+          current.nights += 1;
+        } else if (current) {
+          if (!longest || current.nights > longest.nights) longest = current;
+          current = null;
+        }
+      }
+
+      if (current && (!longest || current.nights > longest.nights)) {
+        longest = current;
+      }
+      return longest;
+    }
+
+    function render(model, source) {
+      renderHeader(model);
+      renderSummary(model);
+      renderTimeline(model);
+      renderMonthlyRows(model);
+      renderCalendar(model);
+      renderHighlights(model, source);
+    }
+
+    function renderHeader(model) {
+      const totalRate = model.totals.occupied / model.totals.total;
+      document.getElementById("headlineRate").textContent = percent(totalRate);
+      document.getElementById("rangeSummary").textContent =
+        `${formatMonth(model.rangeStart)} through ${formatMonth(addDays(model.rangeEnd, -1))} ` +
+        `- ${model.totals.occupied.toLocaleString()} occupied nights out of ` +
+        `${model.totals.total.toLocaleString()} calendar nights.`;
+    }
+
+    function renderSummary(model) {
+      const totalRate = model.totals.occupied / model.totals.total;
+      const guestRate = model.totals.guest / model.totals.total;
+      const ownerRate = model.totals.owner / model.totals.total;
+      const vacantRate = model.totals.vacant / model.totals.total;
+      const items = [
+        {
+          title: "Overall",
+          value: percent(totalRate),
+          note: `${model.totals.occupied} of ${model.totals.total} nights occupied`,
+          className: "neutral"
+        },
+        {
+          title: "Guest",
+          value: percent(guestRate),
+          note: `${model.totals.guest} guest nights`,
+          className: "guest"
+        },
+        {
+          title: "Owner",
+          value: percent(ownerRate),
+          note: `${model.totals.owner} owner nights`,
+          className: "owner"
+        },
+        {
+          title: "Vacant",
+          value: percent(vacantRate),
+          note: `${model.totals.vacant} vacant nights`,
+          className: "vacant"
+        }
+      ];
+
+      const grid = document.getElementById("summaryGrid");
+      grid.replaceChildren(...items.map((item) => {
+        const card = document.createElement("article");
+        card.className = `metric ${item.className}`;
+        card.innerHTML = `<h3></h3><strong></strong><span></span>`;
+        card.querySelector("h3").textContent = item.title;
+        card.querySelector("strong").textContent = item.value;
+        card.querySelector("span").textContent = item.note;
+        return card;
+      }));
+    }
+
+    function renderTimeline(model) {
+      const svg = document.getElementById("timeline");
+      svg.replaceChildren();
+      const width = 1200;
+      const axisY = 76;
+      const topY = 26;
+      const barHeight = 28;
+      const totalDays = daysBetween(model.rangeStart, model.rangeEnd);
+      const xScale = (ts) => ((ts - model.rangeStart) / (model.rangeEnd - model.rangeStart)) * width;
+
+      for (const month of model.months) {
+        const x = xScale(month.start);
+        const tick = svgEl("line", { x1: x, y1: 16, x2: x, y2: 88, class: "tick" });
+        svg.appendChild(tick);
+        const monthIndex = model.months.indexOf(month);
+        if (monthIndex % 2 === 0 || month.start === model.rangeStart) {
+          const text = svgEl("text", { x: x + 4, y: 106 });
+          text.textContent = formatShortMonth(month.start) + " " + new Date(month.start).getUTCFullYear();
+          svg.appendChild(text);
+        }
+      }
+
+      svg.appendChild(svgEl("line", { x1: 0, y1: axisY, x2: width, y2: axisY, class: "axis" }));
+      svg.appendChild(svgEl("rect", {
+        x: 0,
+        y: topY,
+        width,
+        height: barHeight,
+        fill: COLORS.vacant,
+        rx: 8
+      }));
+
+      for (const record of model.records) {
+        const x = xScale(record.start);
+        const w = Math.max((record.nights / totalDays) * width, 1.6);
+        const rect = svgEl("rect", {
+          x,
+          y: topY,
+          width: w,
+          height: barHeight,
+          fill: COLORS[record.type],
+          rx: 5,
+          class: "booking"
+        });
+        rect.appendChild(svgTitle(
+          `${capitalize(record.type)}: ${formatDate(record.start)} to ${formatDate(record.end)} (${record.nights} nights)`
+        ));
+        svg.appendChild(rect);
+      }
+
+      const guestLabel = svgEl("text", { x: 10, y: 19 });
+      guestLabel.textContent = "Occupied segments; gaps remain light gray";
+      svg.appendChild(guestLabel);
+    }
+
+    function renderMonthlyRows(model) {
+      const body = document.getElementById("monthlyRows");
+      body.replaceChildren(...model.months.map((month) => {
+        const row = document.createElement("tr");
+        const rate = month.occupied / month.total;
+        row.appendChild(cell("td", month.label, "month-label"));
+
+        const rateCell = document.createElement("td");
+        rateCell.className = "rate-cell";
+        const stack = document.createElement("div");
+        stack.className = "rate-stack";
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.setAttribute("aria-label", `${month.label} ${percent(rate)} occupied`);
+
+        for (const type of ["guest", "owner", "overlap"]) {
+          if (month[type] > 0) {
+            const part = document.createElement("span");
+            part.className = `bar-part ${type}`;
+            part.style.width = `${(month[type] / month.total) * 100}%`;
+            part.title = `${capitalize(type)}: ${month[type]} nights`;
+            bar.appendChild(part);
+          }
+        }
+
+        const vacancy = document.createElement("span");
+        vacancy.className = "bar-part vacant";
+        vacancy.style.width = `${(month.vacant / month.total) * 100}%`;
+        vacancy.title = `Vacant: ${month.vacant} nights`;
+        bar.appendChild(vacancy);
+
+        const label = document.createElement("span");
+        label.className = `rate-pill ${rateClass(rate)}`;
+        label.textContent = percent(rate, 0);
+        stack.append(bar, label);
+        rateCell.appendChild(stack);
+        row.appendChild(rateCell);
+
+        row.appendChild(cell("td", `${month.occupied}/${month.total}`));
+        row.appendChild(cell("td", month.guest.toString()));
+        row.appendChild(cell("td", month.owner.toString()));
+        row.appendChild(cell("td", month.vacant.toString()));
+        return row;
+      }));
+    }
+
+    function renderCalendar(model) {
+      const grid = document.getElementById("calendarGrid");
+      grid.replaceChildren(...model.months.map((month) => {
+        const card = document.createElement("article");
+        card.className = "month-card";
+
+        const head = document.createElement("div");
+        head.className = "month-card-head";
+        const title = document.createElement("div");
+        title.className = "month-card-title";
+        title.textContent = month.label;
+        const rate = document.createElement("div");
+        rate.className = `month-card-rate ${rateClass(month.rate)}`;
+        rate.textContent = percent(month.rate, 0);
+        head.append(title, rate);
+
+        const weekdays = document.createElement("div");
+        weekdays.className = "weekday-row";
+        weekdays.replaceChildren(...DAY_NAMES.map((name) => {
+          const day = document.createElement("span");
+          day.textContent = name;
+          return day;
+        }));
+
+        const days = document.createElement("div");
+        days.className = "days";
+        const firstWeekday = new Date(month.start).getUTCDay();
+        for (let index = 0; index < firstWeekday; index += 1) {
+          const placeholder = document.createElement("span");
+          placeholder.className = "day placeholder";
+          days.appendChild(placeholder);
+        }
+
+        for (let ts = month.start; ts < month.end; ts = addDays(ts, 1)) {
+          const entry = model.dayMap.get(dayKey(ts));
+          const type = entry?.type || "vacant";
+          const day = document.createElement("span");
+          day.className = `day ${type}`;
+          day.textContent = new Date(ts).getUTCDate();
+          day.title = `${formatDate(ts)}: ${capitalize(type)}`;
+          days.appendChild(day);
+        }
+
+        card.append(head, weekdays, days);
+        return card;
+      }));
+    }
+
+    function renderHighlights(model, source) {
+      const busiest = model.busiestMonths.map((month) => month.label).join(", ");
+      const longestGap = model.longestGap
+        ? `${formatDate(model.longestGap.start)} to ${formatDate(addDays(model.longestGap.end, -1))}`
+        : "None";
+      const details = [
+        {
+          title: "Busiest month",
+          value: `${busiest} (${percent(model.busiestMonths[0].rate, 0)})`,
+          note: `${model.busiestMonths[0].occupied} occupied nights`
+        },
+        {
+          title: "Lowest month",
+          value: `${model.lowestMonth.label} (${percent(model.lowestMonth.rate, 0)})`,
+          note: `${model.lowestMonth.occupied} occupied nights`
+        },
+        {
+          title: "Longest vacancy",
+          value: `${model.longestGap?.nights || 0} nights`,
+          note: longestGap
+        }
+      ];
+
+      const grid = document.getElementById("detailGrid");
+      grid.replaceChildren(...details.map((item) => {
+        const card = document.createElement("article");
+        card.className = "detail";
+        card.innerHTML = `<h3></h3><strong></strong><span></span>`;
+        card.querySelector("h3").textContent = item.title;
+        card.querySelector("strong").textContent = item.value;
+        card.querySelector("span").textContent = item.note;
+        return card;
+      }));
+
+      const statusItems = [
+        ["Source", source],
+        ["Bookings", model.records.length.toLocaleString()],
+        ["First check-in", formatDate(model.firstCheckIn)],
+        ["Last checkout", formatDate(model.lastCheckout)],
+        ["Counting", "checkout date excluded"],
+        ["Overlaps", model.overlaps.length ? model.overlaps.length.toString() : "none"]
+      ];
+      const status = document.getElementById("statusLine");
+      status.replaceChildren(...statusItems.map(([label, value]) => {
+        const item = document.createElement("span");
+        const strong = document.createElement("strong");
+        strong.textContent = `${label}: `;
+        item.append(strong, value);
+        return item;
+      }));
+    }
+
+    function cell(tag, text, className = "") {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = text;
+      return element;
+    }
+
+    function svgEl(name, attrs) {
+      const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+      Object.entries(attrs).forEach(([key, value]) => {
+        element.setAttribute(key, value);
+      });
+      return element;
+    }
+
+    function svgTitle(text) {
+      const title = svgEl("title", {});
+      title.textContent = text;
+      return title;
+    }
+
+    function capitalize(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    loadCsv()
+      .then(({ csv, source }) => render(buildModel(parseCsv(csv)), source))
+      .catch((error) => {
+        document.getElementById("rangeSummary").textContent = error.message;
+        console.error(error);
+      });
+  </script>
+</body>
+</html>
