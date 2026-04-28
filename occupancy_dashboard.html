@@ -22,7 +22,42 @@
       --rate-high: #177245;
       --rate-mid: #a86400;
       --rate-low: #5d6978;
+      --control-surface: rgba(255, 255, 255, 0.92);
+      --button-bg: #f6f8fb;
+      --button-active-bg: #ffffff;
+      --button-active-ring: rgba(19, 34, 56, 0.12);
+      --table-head: #fbfcfe;
+      --row-hover: #f8fbff;
+      --filtered: rgba(98, 112, 131, 0.16);
       --shadow: 0 1px 2px rgba(19, 34, 56, 0.08);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #101215;
+      --surface: #181c20;
+      --ink: #f0f4f8;
+      --muted: #a6b0bd;
+      --line: #303842;
+      --soft-line: #242b33;
+      --guest: #2fbf91;
+      --guest-soft: #16382f;
+      --owner: #4ba3e3;
+      --owner-soft: #172d3e;
+      --vacant: #303842;
+      --vacant-strong: #55606c;
+      --overlap: #e4843c;
+      --rate-high: #63d69f;
+      --rate-mid: #f2b35a;
+      --rate-low: #b8c2cf;
+      --control-surface: rgba(16, 18, 21, 0.9);
+      --button-bg: #20262d;
+      --button-active-bg: #14181d;
+      --button-active-ring: rgba(240, 244, 248, 0.16);
+      --table-head: #15191e;
+      --row-hover: #1d242b;
+      --filtered: rgba(166, 176, 189, 0.18);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
     }
 
     * {
@@ -178,21 +213,118 @@
       text-align: right;
     }
 
-    .legend {
+    .control-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 16px;
+      gap: 10px;
       align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding: 10px;
+      color: var(--muted);
+      background: var(--control-surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .legend {
+      display: contents;
       color: var(--muted);
       font-size: 13px;
-      margin-top: 12px;
     }
 
     .legend-item {
       display: inline-flex;
       gap: 6px;
       align-items: center;
+      min-height: 34px;
+      padding: 7px 10px;
       white-space: nowrap;
+      color: var(--muted);
+      background: var(--button-bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+    }
+
+    .legend-item[aria-pressed="true"] {
+      color: var(--ink);
+      background: var(--button-active-bg);
+      border-color: var(--button-active-ring);
+      box-shadow: inset 0 0 0 1px var(--button-active-ring);
+    }
+
+    .legend-item[aria-pressed="false"] {
+      opacity: 0.58;
+    }
+
+    .legend-item:hover,
+    .theme-toggle:hover,
+    .reset-filter:hover {
+      border-color: var(--muted);
+    }
+
+    .reset-filter {
+      min-height: 34px;
+      padding: 7px 11px;
+      color: var(--ink);
+      background: var(--button-active-bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      min-height: 34px;
+      padding: 7px 10px;
+      color: var(--ink);
+      background: var(--button-bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .theme-toggle .switch {
+      width: 34px;
+      height: 18px;
+      padding: 2px;
+      background: var(--line);
+      border-radius: 999px;
+    }
+
+    .theme-toggle .knob {
+      display: block;
+      width: 14px;
+      height: 14px;
+      background: var(--surface);
+      border-radius: 50%;
+      transition: transform 140ms ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+
+    :root[data-theme="dark"] .theme-toggle .knob {
+      transform: translateX(16px);
     }
 
     .swatch {
@@ -282,7 +414,7 @@
       font-size: 12px;
       font-weight: 730;
       text-transform: uppercase;
-      background: #fbfcfe;
+      background: var(--table-head);
     }
 
     th:first-child,
@@ -299,7 +431,7 @@
     }
 
     tbody tr:hover {
-      background: #f8fbff;
+      background: var(--row-hover);
     }
 
     tbody tr:last-child td {
@@ -353,6 +485,10 @@
 
     .bar-part.vacant {
       background: var(--vacant);
+    }
+
+    .bar-part.filtered-out {
+      background: var(--filtered);
     }
 
     .rate-pill {
@@ -462,6 +598,20 @@
       background: var(--overlap);
     }
 
+    .day.filtered-out {
+      color: transparent;
+      background: var(--filtered);
+      border-color: transparent;
+    }
+
+    .booking.filtered-out {
+      opacity: 0.12;
+    }
+
+    .metric.filtered-out {
+      opacity: 0.48;
+    }
+
     .detail-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -512,6 +662,15 @@
         width: 100%;
       }
 
+      .control-bar {
+        align-items: stretch;
+      }
+
+      .theme-toggle {
+        justify-content: space-between;
+        width: 100%;
+      }
+
       .summary-grid,
       .detail-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -550,18 +709,36 @@
       <div>
         <h1>Occupancy Rates</h1>
         <p class="subhead" id="rangeSummary">Loading occupancy data...</p>
-        <div class="legend" aria-label="Legend">
-          <span class="legend-item"><span class="swatch guest"></span>Guest</span>
-          <span class="legend-item"><span class="swatch owner"></span>Owner</span>
-          <span class="legend-item"><span class="swatch vacant"></span>Vacant</span>
-          <span class="legend-item"><span class="swatch overlap"></span>Overlap</span>
-        </div>
       </div>
       <div class="headline-rate">
         <span class="value" id="headlineRate">--</span>
         <span class="label">calendar-month occupancy</span>
       </div>
     </header>
+
+    <div class="control-bar" aria-label="Display controls">
+      <div class="filter-controls">
+        <div class="legend" aria-label="Legend filters">
+          <button class="legend-item" type="button" data-filter="guest" aria-pressed="true">
+            <span class="swatch guest"></span>Guest
+          </button>
+          <button class="legend-item" type="button" data-filter="owner" aria-pressed="true">
+            <span class="swatch owner"></span>Owner
+          </button>
+          <button class="legend-item" type="button" data-filter="vacant" aria-pressed="true">
+            <span class="swatch vacant"></span>Vacant
+          </button>
+          <button class="legend-item" type="button" data-filter="overlap" aria-pressed="true">
+            <span class="swatch overlap"></span>Overlap
+          </button>
+        </div>
+        <button class="reset-filter" type="button" id="resetFilters">All</button>
+      </div>
+      <button class="theme-toggle" type="button" id="themeToggle" aria-pressed="false">
+        <span id="themeToggleText">Dark</span>
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
 
     <div class="summary-grid" id="summaryGrid"></div>
 
@@ -721,6 +898,11 @@
       vacant: "#e9edf2",
       overlap: "#d55e00"
     };
+    const FILTER_TYPES = ["guest", "owner", "vacant", "overlap"];
+    const THEME_KEY = "occupancy-dashboard-theme";
+    let activeFilters = new Set(FILTER_TYPES);
+    let currentModel = null;
+    let currentSource = "";
 
     const dateFormatter = new Intl.DateTimeFormat("en-US", {
       timeZone: "UTC",
@@ -960,12 +1142,103 @@
     }
 
     function render(model, source) {
+      currentModel = model;
+      currentSource = source;
+      syncFilterButtons();
       renderHeader(model);
       renderSummary(model);
       renderTimeline(model);
       renderMonthlyRows(model);
       renderCalendar(model);
       renderHighlights(model, source);
+    }
+
+    function rerender() {
+      if (currentModel) render(currentModel, currentSource);
+    }
+
+    function isVisible(type) {
+      return activeFilters.has(type);
+    }
+
+    function setupFilterControls() {
+      document.querySelectorAll("[data-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const type = button.dataset.filter;
+          if (activeFilters.has(type)) {
+            if (activeFilters.size === 1) {
+              activeFilters = new Set(FILTER_TYPES);
+            } else {
+              activeFilters.delete(type);
+            }
+          } else {
+            activeFilters.add(type);
+          }
+          rerender();
+        });
+      });
+
+      document.getElementById("resetFilters").addEventListener("click", () => {
+        activeFilters = new Set(FILTER_TYPES);
+        rerender();
+      });
+    }
+
+    function setupThemeToggle() {
+      const savedTheme = safeLocalStorageGet(THEME_KEY);
+      const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+      applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+        safeLocalStorageSet(THEME_KEY, nextTheme);
+        rerender();
+      });
+    }
+
+    function applyTheme(theme) {
+      const normalized = theme === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = normalized;
+      const button = document.getElementById("themeToggle");
+      button.setAttribute("aria-pressed", normalized === "dark" ? "true" : "false");
+      document.getElementById("themeToggleText").textContent = normalized === "dark" ? "Light" : "Dark";
+    }
+
+    function syncFilterButtons() {
+      document.querySelectorAll("[data-filter]").forEach((button) => {
+        button.setAttribute("aria-pressed", isVisible(button.dataset.filter) ? "true" : "false");
+      });
+    }
+
+    function filteredClass(type) {
+      return isVisible(type) ? "" : " filtered-out";
+    }
+
+    function cssColor(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || COLORS[name];
+    }
+
+    function visibleFilterLabel() {
+      if (activeFilters.size === FILTER_TYPES.length) return "all";
+      return FILTER_TYPES.filter((type) => activeFilters.has(type)).map(capitalize).join(", ");
+    }
+
+    function safeLocalStorageGet(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function safeLocalStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (error) {
+        return false;
+      }
+      return true;
     }
 
     function renderHeader(model) {
@@ -993,19 +1266,22 @@
           title: "Guest",
           value: percent(guestRate),
           note: `${model.totals.guest} guest nights`,
-          className: "guest"
+          className: "guest",
+          type: "guest"
         },
         {
           title: "Owner",
           value: percent(ownerRate),
           note: `${model.totals.owner} owner nights`,
-          className: "owner"
+          className: "owner",
+          type: "owner"
         },
         {
           title: "Vacant",
           value: percent(vacantRate),
           note: `${model.totals.vacant} vacant nights`,
-          className: "vacant"
+          className: "vacant",
+          type: "vacant"
         }
       ];
 
@@ -1013,6 +1289,7 @@
       grid.replaceChildren(...items.map((item) => {
         const card = document.createElement("article");
         card.className = `metric ${item.className}`;
+        if (item.type && !isVisible(item.type)) card.classList.add("filtered-out");
         card.innerHTML = `<h3></h3><strong></strong><span></span>`;
         card.querySelector("h3").textContent = item.title;
         card.querySelector("strong").textContent = item.value;
@@ -1049,7 +1326,7 @@
         y: topY,
         width,
         height: barHeight,
-        fill: COLORS.vacant,
+        fill: isVisible("vacant") ? cssColor("vacant") : "transparent",
         rx: 8
       }));
 
@@ -1061,9 +1338,9 @@
           y: topY,
           width: w,
           height: barHeight,
-          fill: COLORS[record.type],
+          fill: cssColor(record.type),
           rx: 5,
-          class: "booking"
+          class: `booking${filteredClass(record.type)}`
         });
         rect.appendChild(svgTitle(
           `${capitalize(record.type)}: ${formatDate(record.start)} to ${formatDate(record.end)} (${record.nights} nights)`
@@ -1094,7 +1371,7 @@
         for (const type of ["guest", "owner", "overlap"]) {
           if (month[type] > 0) {
             const part = document.createElement("span");
-            part.className = `bar-part ${type}`;
+            part.className = `bar-part ${type}${filteredClass(type)}`;
             part.style.width = `${(month[type] / month.total) * 100}%`;
             part.title = `${capitalize(type)}: ${month[type]} nights`;
             bar.appendChild(part);
@@ -1102,7 +1379,7 @@
         }
 
         const vacancy = document.createElement("span");
-        vacancy.className = "bar-part vacant";
+        vacancy.className = `bar-part vacant${filteredClass("vacant")}`;
         vacancy.style.width = `${(month.vacant / month.total) * 100}%`;
         vacancy.title = `Vacant: ${month.vacant} nights`;
         bar.appendChild(vacancy);
@@ -1159,7 +1436,7 @@
           const entry = model.dayMap.get(dayKey(ts));
           const type = entry?.type || "vacant";
           const day = document.createElement("span");
-          day.className = `day ${type}`;
+          day.className = `day ${type}${filteredClass(type)}`;
           day.textContent = new Date(ts).getUTCDate();
           day.title = `${formatDate(ts)}: ${capitalize(type)}`;
           days.appendChild(day);
@@ -1210,7 +1487,8 @@
         ["First check-in", formatDate(model.firstCheckIn)],
         ["Last checkout", formatDate(model.lastCheckout)],
         ["Counting", "checkout date excluded"],
-        ["Overlaps", model.overlaps.length ? model.overlaps.length.toString() : "none"]
+        ["Overlaps", model.overlaps.length ? model.overlaps.length.toString() : "none"],
+        ["Showing", visibleFilterLabel()]
       ];
       const status = document.getElementById("statusLine");
       status.replaceChildren(...statusItems.map(([label, value]) => {
@@ -1246,6 +1524,9 @@
     function capitalize(value) {
       return value.charAt(0).toUpperCase() + value.slice(1);
     }
+
+    setupThemeToggle();
+    setupFilterControls();
 
     loadCsv()
       .then(({ csv, source }) => render(buildModel(parseCsv(csv)), source))
